@@ -159,15 +159,6 @@ flowchart LR
   pre-release (moving tag); a `vX.Y.Z` tag creates the official Release with that version in the
   executable.
 
-To publish a version:
-
-```powershell
-git tag v1.0.0
-```
-
-```powershell
-git push origin v1.0.0
-```
 
 The same smoke test runs locally, on the zip or on the folder built by `scripts\build.ps1`:
 `powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 [-Zip <file.zip>]`.
@@ -198,40 +189,6 @@ it to OSHI). LibreHardwareMonitor, PresentMon, `typeperf` and the PDH counter ar
 and FPS show "—" (on Linux, with `/usr/bin/nvidia-smi`, the NVIDIA GPU appears). Not validated on
 these systems in this delivery.
 
-## Settings and files
-
-- `~/.monitor-recursos/settings.json`: interval (500 ms, 1 s, 2 s, 5 s), history (1 to 10 min),
-  alert limits. Written 400 ms after the last change, atomically (temporary file + move). An invalid
-  file becomes `settings.json.bak` and the app uses the defaults.
-- `~/.monitor-recursos/logs/monitor.log` (3 files of 2 MB).
-- `~/.monitor-recursos/bin/lhm-bridge.ps1`: script extracted at startup.
-
-## Lightweight by design
-
-Measured on the development machine (Ryzen 7 5700G, real mode, 1 s interval, app-image from the
-second run on): window in **1.2 s**, **~0.3 % of the machine's CPU** (5 to 10 % of one core),
-**204 MB** working set in the JVM, plus 91 MB for LibreHardwareMonitor's PowerShell and 12 MB for
-PresentMon. The same runtime with G1 and no options: 1.9 s, 0.8 % of the machine, 281 MB. Details,
-method and what can still be cut in
-[docs/decisions/ADR-005-jvm-gc-e-medicoes.md](docs/decisions/ADR-005-jvm-gc-e-medicoes.md) (in
-Portuguese); to repeat: `scripts\measure.ps1` (after `scripts\build.ps1`).
-
-What the code does to stay light:
-
-- **One sampling thread** (single-thread daemon `ScheduledExecutorService`); one immutable
-  `Snapshot` per tick and at most one pending `Platform.runLater` (the newest replaces the older).
-- **Slow sources off the tick**: LibreHardwareMonitor, PresentMon, `nvidia-smi`, `typeperf` and the
-  latency probe run on virtual threads and leave their last value in a cache, dropped when stale.
-- **History in circular `double[]` buffers** (no boxing), written only by the FX thread, read by index.
-- **Canvas redrawn only when data arrives**; only the visible detail is updated; nothing is drawn
-  while the window is minimized. Text is replaced only when it changes.
-- **Short transitions that stop**: detail 180 ms (fade + slide, bitmap cache only during the
-  animation), drawer 220 ms, donut with a 200 ms curve (an `AnimationTimer` that stops at the end;
-  changes under 1 point do not animate).
-- **App-image JVM**: `-XX:+UseSerialGC -Xms24m -Xmx128m -XX:MaxMetaspaceSize=96m -Xss512k
-  -XX:TieredStopAtLevel=1 -XX:+UseStringDeduplication -XX:+AutoCreateSharedArchive
-  -XX:SharedArchiveFile=$APPDIR/monitor.jsa`, a `jlink` runtime with 10 modules and a base CDS
-  archive (`--generate-cds-archive`, without which the app's CDS archive is never written).
 
 ## Architecture
 
