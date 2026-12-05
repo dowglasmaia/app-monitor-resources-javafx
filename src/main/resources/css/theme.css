@@ -1,0 +1,524 @@
+/*
+ * Monitor de Recursos — tema escuro (tokens do template "Visão geral").
+ * Os mesmos valores existem em Theme.java para o que é desenhado em Canvas.
+ */
+.root {
+    -c-bg: #0A0D13;
+    -c-panel: #121722;
+    -c-panel-2: #161C29;
+    -c-line: #232B3D;
+    -c-line-2: #2A3348;
+    -c-tx: #E8ECF4;
+    -c-tx-2: #9FA9BD;
+    -c-tx-3: #6B7690;
+    -c-cpu: #5AB0FF;
+    -c-mem: #B58CFF;
+    -c-disk: #FFA24D;
+    -c-net: #3FD8C4;
+    -c-gpu: #7BE05A;
+    -c-alert: #F5D547;
+    -accent: #5AB0FF;
+    -accent-glow: rgba(90, 176, 255, 0.30);
+    -thumb: #5AB0FF;
+
+    -fx-font-family: "Inter", "Segoe UI", sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: -c-bg;
+    -fx-base: #121722;
+    -fx-accent: -c-cpu;
+    -fx-focus-color: -c-cpu;
+    -fx-faint-focus-color: transparent;
+}
+
+.label {
+    -fx-text-fill: -c-tx;
+}
+
+.app-root {
+    -fx-background-color: radial-gradient(center 50% 0%, radius 90%, #0F1521 0%, #0A0D13 70%);
+}
+
+.content {
+    -fx-padding: 20 40 12 40;
+}
+
+/* ---------- painéis ---------- */
+.panel {
+    -fx-background-color: linear-gradient(to bottom, #141A27, #10151F);
+    -fx-background-radius: 14;
+    -fx-border-color: -c-line;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 16 20 16 20;
+}
+
+.panel-head {
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+}
+
+.icon-tile {
+    -fx-background-color: #1A2131;
+    -fx-background-radius: 8;
+    -fx-border-color: -c-line-2;
+    -fx-border-radius: 8;
+    -fx-min-width: 30;
+    -fx-min-height: 30;
+    -fx-pref-width: 30;
+    -fx-pref-height: 30;
+    -fx-max-width: 30;
+    -fx-max-height: 30;
+}
+
+/* ---------- cabeçalho ---------- */
+.app-title {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+
+.app-subtitle {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-size: 11.5px;
+}
+
+.alert-badge {
+    -fx-background-color: rgba(245, 213, 71, 0.08);
+    -fx-background-radius: 999;
+    -fx-border-color: -c-alert;
+    -fx-border-radius: 999;
+    -fx-text-fill: -c-alert;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.alert-badge:hover {
+    -fx-background-color: rgba(245, 213, 71, 0.16);
+}
+
+.ghost-button {
+    -fx-background-color: #141A26;
+    -fx-background-radius: 8;
+    -fx-border-color: -c-line-2;
+    -fx-border-radius: 8;
+    -fx-text-fill: -c-tx;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-padding: 7 14 7 14;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 8;
+}
+
+.ghost-button:hover {
+    -fx-background-color: #1A2131;
+}
+
+.ghost-button:focused,
+.alert-badge:focused,
+.resource-card:focused {
+    -fx-border-color: -c-cpu;
+}
+
+/* ---------- donut ---------- */
+.donut-chip {
+    -fx-background-color: #1A2131;
+    -fx-background-radius: 999;
+    -fx-border-color: -c-line-2;
+    -fx-border-radius: 999;
+    -fx-padding: 2 10 2 10;
+    -fx-text-fill: -c-tx-2;
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 10px;
+}
+
+.donut-big {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.donut-sub {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-size: 11.5px;
+}
+
+.donut-link {
+    -fx-text-fill: -c-cpu;
+    -fx-font-size: 11.5px;
+    -fx-underline: true;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.donut-link:visited {
+    -fx-text-fill: -c-cpu;
+}
+
+.donut-pill {
+    -fx-background-color: rgba(16, 20, 29, 0.94);
+    -fx-background-radius: 999;
+    -fx-border-color: -c-line-2;
+    -fx-border-radius: 999;
+    -fx-padding: 4 6 4 10;
+}
+
+.donut-pill-text {
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.donut-pill-badge {
+    -fx-background-color: rgba(245, 213, 71, 0.14);
+    -fx-background-radius: 999;
+    -fx-text-fill: -c-alert;
+    -fx-font-size: 10px;
+    -fx-font-weight: 600;
+    -fx-padding: 1 8 1 8;
+}
+
+.legend-value {
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.legend-label {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-size: 11.5px;
+}
+
+/* ---------- gráfico de linha ---------- */
+.chart-headline {
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.chart-headline-unit {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 12px;
+}
+
+/* ---------- cards ---------- */
+.resource-card {
+    -fx-background-color: linear-gradient(to bottom, #141A27, #10151F);
+    -fx-background-radius: 14;
+    -fx-border-color: -c-line;
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 14 16 14 16;
+    -fx-cursor: hand;
+    -fx-alignment: top-left;
+}
+
+.resource-card:hover {
+    -fx-border-color: -c-line-2;
+}
+
+.resource-card:alert {
+    -fx-border-color: rgba(245, 213, 71, 0.55);
+}
+
+.resource-card:selected {
+    -fx-border-color: -accent;
+    -fx-border-width: 1.5;
+    -fx-effect: dropshadow(gaussian, -accent-glow, 18, 0.15, 0, 0);
+}
+
+.card-title {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+}
+
+.card-number {
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.card-unit {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 12px;
+}
+
+.card-caption {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 10.5px;
+}
+
+.card-value:alert .card-number,
+.card-value:alert .card-unit,
+.card-value:alert .card-caption {
+    -fx-text-fill: -c-alert;
+}
+
+/* ---------- painel de detalhe ---------- */
+.panel-title {
+    -fx-font-size: 14.5px;
+    -fx-font-weight: bold;
+}
+
+.panel-subtitle {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-size: 11.5px;
+}
+
+.stat-label {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 10.5px;
+}
+
+.stat-value {
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 19px;
+    -fx-font-weight: 600;
+}
+
+.stat:alert .stat-value {
+    -fx-text-fill: -c-alert;
+}
+
+.stat:accent .stat-label {
+    -fx-text-fill: -c-gpu;
+}
+
+.section-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+}
+
+.legend-note {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 10.5px;
+}
+
+.core-tile {
+    -fx-background-color: #131925;
+    -fx-background-radius: 8;
+    -fx-border-color: -c-line;
+    -fx-border-radius: 8;
+    -fx-padding: 7 10 8 10;
+}
+
+.core-tile:alert {
+    -fx-border-color: -c-alert;
+    -fx-background-color: rgba(245, 213, 71, 0.05);
+}
+
+.core-name,
+.core-high {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 9.5px;
+}
+
+.core-high {
+    -fx-text-fill: -c-alert;
+}
+
+.core-value {
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.core-tile:alert .core-value {
+    -fx-text-fill: -c-alert;
+}
+
+.slot-used,
+.slot-free {
+    -fx-min-width: 14;
+    -fx-min-height: 4;
+    -fx-max-height: 4;
+    -fx-background-radius: 2;
+    -fx-background-color: -c-mem;
+}
+
+.slot-free {
+    -fx-background-color: -c-line-2;
+}
+
+.volume-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+}
+
+.volume-space,
+.volume-model {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-size: 10.5px;
+}
+
+.volume-space {
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+}
+
+/* ---------- rodapé ---------- */
+.credit-text {
+    -fx-fill: #9FA9BD;
+    -fx-font-size: 11px;
+}
+
+.credit-name {
+    -fx-fill: #E8ECF4;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.jvm-strip {
+    -fx-text-fill: -c-tx-3;
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 10px;
+}
+
+/* ---------- gaveta de configurações ---------- */
+.drawer-veil {
+    -fx-background-color: rgba(4, 6, 10, 0.55);
+}
+
+.drawer {
+    -fx-background-color: rgba(16, 20, 29, 0.98);
+    -fx-border-color: transparent transparent transparent -c-line;
+    -fx-border-width: 0 0 0 1;
+    -fx-padding: 22 24 22 24;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 30, 0, -6, 0);
+}
+
+.drawer-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.drawer-section {
+    -fx-background-color: #121722;
+    -fx-background-radius: 12;
+    -fx-border-color: -c-line;
+    -fx-border-radius: 12;
+    -fx-padding: 14 16 14 16;
+}
+
+.drawer-section-title {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-size: 11.5px;
+}
+
+.drawer-label {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: 600;
+}
+
+.drawer-hint {
+    -fx-text-fill: -c-tx-2;
+    -fx-font-size: 11.5px;
+}
+
+.drawer-value {
+    -fx-font-family: "JetBrains Mono", Consolas, monospace;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-min-width: 60;
+    -fx-alignment: center-right;
+}
+
+.drawer-separator {
+    -fx-background-color: -c-line;
+    -fx-min-height: 1;
+    -fx-max-height: 1;
+}
+
+.segmented {
+    -fx-background-color: #0E121B;
+    -fx-background-radius: 9;
+    -fx-border-color: -c-line;
+    -fx-border-radius: 9;
+    -fx-padding: 3;
+    -fx-spacing: 2;
+}
+
+.segmented .toggle-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 7;
+    -fx-text-fill: -c-tx-2;
+    -fx-font-size: 12px;
+    -fx-padding: 7 16 7 16;
+    -fx-cursor: hand;
+}
+
+.segmented .toggle-button:hover {
+    -fx-text-fill: -c-tx;
+}
+
+.segmented .toggle-button:selected {
+    -fx-background-color: #232B3D;
+    -fx-text-fill: -c-tx;
+    -fx-font-weight: 600;
+}
+
+.slider .track {
+    -fx-background-color: #232B3D;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+    -fx-padding: 2;
+}
+
+.slider .thumb {
+    -fx-background-color: #0A0D13, -thumb;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 999;
+    -fx-padding: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 6, 0, 0, 1);
+}
+
+.slider-cpu { -thumb: #5AB0FF; }
+.slider-mem { -thumb: #B58CFF; }
+.slider-disk { -thumb: #FFA24D; }
+.slider-gpu { -thumb: #7BE05A; }
+
+/* ---------- rolagem, tooltip ---------- */
+.scroll-pane,
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+}
+
+.scroll-pane:focused {
+    -fx-background-insets: 0;
+}
+
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #2A3348;
+    -fx-background-radius: 4;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
+
+.tooltip {
+    -fx-background-color: #1A2131;
+    -fx-background-radius: 6;
+    -fx-text-fill: #E8ECF4;
+    -fx-font-size: 11px;
+}

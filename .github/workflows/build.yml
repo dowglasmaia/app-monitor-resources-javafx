@@ -1,0 +1,178 @@
+# CI do Monitor de Recursos: verifica em todo push/PR e empacota o app Windows (jpackage APP_IMAGE,
+# com runtime Java, LibreHardwareMonitor e PresentMon dentro). O zip roda em qualquer Windows 10/11
+# x64 sem instalar nada: extrair e abrir MonitorDeRecursos\MonitorDeRecursos.exe.
+# Onde baixar (Releases do repositório; em repositório privado, só para quem tem acesso):
+#   - push na main: pré-release "dev" (tag móvel "dev"), sempre com o último MonitorDeRecursos-dev-windows.zip;
+#   - tag "vX.Y.Z": Release oficial MonitorDeRecursos-vX.Y.Z-windows.zip (a "Latest").
+# Em qualquer execução de main/tag o zip também fica como artefato da execução por 30 dias.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (testes, fronteiras, captura da tela)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: mvnw verify
+        # TEMP no nome longo: o padrão do runner usa o curto (RUNNER~1), que quebra comparações de caminho.
+        # O teste de captura (DashboardSnapshotTest, tag ui) abre a janela real; se estourar o tempo no
+        # runner, repete só os que falharam, até 2 vezes. -ntp tira o progresso dos downloads.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: .\mvnw.cmd -B -ntp verify "-Dsurefire.rerunFailingTestsCount=2" "-Dmaven.test.redirectTestOutputToFile=true"
+      - name: Capturas da tela
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-ui
+          path: target/ui
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Relatórios de teste (em falha)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports
+          retention-days: 7
+
+  package:
+    name: Empacotar (.exe portátil)
+    # PR só verifica; main, tags e execução manual empacotam
+    if: github.event_name != 'pull_request'
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # criar a Release e mover a tag dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Definir versão
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tag = $env:GITHUB_REF_NAME
+            $num = $tag.TrimStart('v')
+            if ($num -notmatch '^\d+\.\d+\.\d+$') { throw "Tag '$tag' fora do padrão vX.Y.Z (o jpackage exige versão numérica)." }
+          } else {
+            # nome fixo: a pré-release "dev" troca o arquivo a cada push, sem acumular zips
+            $tag = 'dev'
+            $num = '1.0.0'
+          }
+          "VERSAO_PACOTE=$num" >> $env:GITHUB_ENV
+          "ZIP=MonitorDeRecursos-$tag-windows.zip" >> $env:GITHUB_ENV
+          "SHA_CURTO=$($env:GITHUB_SHA.Substring(0,7))" >> $env:GITHUB_ENV
+
+      # LibreHardwareMonitor e PresentMon das releases oficiais no GitHub, com SHA-256 conferido pelo
+      # script. O cache guarda os downloads (chave = hash do script, que fixa versões e hashes).
+      - name: Cache dos terceiros
+        uses: actions/cache@v4
+        with:
+          path: third-party/_downloads
+          key: third-party-${{ hashFiles('scripts/fetch-third-party.ps1') }}
+      - name: Baixar terceiros (LHM, PresentMon)
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\fetch-third-party.ps1
+
+      # os testes já rodaram no job verify
+      - name: jpackage (perfil dist)
+        run: .\mvnw.cmd -B -ntp -DskipTests "-Dapp.package-version=$env:VERSAO_PACOTE" -Pdist clean package jpackage:jpackage
+
+      - name: Conferir e zipar a imagem
+        shell: pwsh
+        run: |
+          $imagem = 'target\dist\MonitorDeRecursos'
+          $esperados = 'MonitorDeRecursos.exe', 'runtime\bin\server\jvm.dll', 'runtime\bin\server\classes.jsa',
+                       'app\third-party\lhm\LibreHardwareMonitorLib.dll', 'app\third-party\presentmon\PresentMon.exe',
+                       'app\third-party\licenses\LibreHardwareMonitor-MPL-2.0.txt', 'app\third-party\licenses\PresentMon-LICENSE.txt'
+          foreach ($f in $esperados) {
+            if (-not (Test-Path (Join-Path $imagem $f))) {
+              $achado = (Get-ChildItem target\dist -Recurse -Depth 2 -ErrorAction SilentlyContinue | ForEach-Object FullName) -join "`n"
+              throw "$imagem\$f não foi gerado. Conteúdo de target\dist:`n$achado"
+            }
+          }
+          Compress-Archive -Path $imagem -DestinationPath $env:ZIP
+          $mb = [math]::Round((Get-Item $env:ZIP).Length / 1MB, 1)
+          "ZIP_MB=$mb" >> $env:GITHUB_ENV
+          "Zip: $env:ZIP ($mb MB)"
+
+      # Abre o app a partir do zip, com os arquivos marcados como baixados da internet (como o
+      # Explorer faz), e confere janela, primeiro quadro do LHM, encerramento limpo e zero órfãos.
+      - name: Teste de fumaça do zip
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Zip $env:ZIP -RunSeconds 20
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP }}
+          path: ${{ env.ZIP }}
+          retention-days: 30
+          if-no-files-found: error
+          compression-level: 0   # o zip já está comprimido
+
+      - name: Release (só em tag)
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ZIP }}
+          generate_release_notes: true
+          body: |
+            Baixe `${{ env.ZIP }}` (${{ env.ZIP_MB }} MB), extraia e abra `MonitorDeRecursos\MonitorDeRecursos.exe`.
+            Windows 10/11 64 bits. Não precisa de Java, instalador nem administrador.
+
+      # push na main: move a tag "dev" para este commit e atualiza a pré-release com o zip novo.
+      # A tag "dev" não casa com 'v*', então não dispara outro build.
+      - name: Mover a tag dev
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git tag -f dev
+          git push -f origin refs/tags/dev
+
+      - name: Pré-release dev (push na main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dev
+          name: Monitor de Recursos dev (${{ env.SHA_CURTO }})
+          body: |
+            Build automático da `main`, commit ${{ github.sha }}.
+            Baixe `${{ env.ZIP }}` (${{ env.ZIP_MB }} MB), extraia e abra `MonitorDeRecursos\MonitorDeRecursos.exe`.
+            Windows 10/11 64 bits. Não precisa de Java, instalador nem administrador.
+          prerelease: true
+          make_latest: false
+          files: ${{ env.ZIP }}
+
+      - name: Resumo
+        if: success()
+        shell: pwsh
+        run: |
+          @"
+          ### Pacote portátil
+          - Arquivo: ``$env:ZIP`` ($env:ZIP_MB MB), nos artefatos desta execução$(if ($env:GITHUB_REF_TYPE -eq 'tag') { ' e na Release ' + $env:GITHUB_REF_NAME } elseif ($env:GITHUB_REF -eq 'refs/heads/main') { ' e na pré-release dev' })
+          - Uso: extrair e abrir ``MonitorDeRecursos\MonitorDeRecursos.exe`` (Windows 10/11 x64, sem instalar nada)
+          "@ >> $env:GITHUB_STEP_SUMMARY
