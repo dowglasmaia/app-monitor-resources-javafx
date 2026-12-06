@@ -57,7 +57,13 @@ function Get-Orphans {
 $orphansBefore = (Get-Orphans).Count
 
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$launcher = Start-Process $exe -PassThru
+# CreateProcess, not Start-Process (ShellExecute): with the files marked as downloaded, ShellExecute
+# shows the "Open File - Security Warning"/SmartScreen prompt and waits for a click forever on CI.
+# The marks stay on the files, so the LHM DLL is still loaded from "downloaded" files.
+$psi = New-Object Diagnostics.ProcessStartInfo $exe
+$psi.UseShellExecute = $false
+$psi.WorkingDirectory = $Image
+$launcher = [Diagnostics.Process]::Start($psi)
 $p = $null
 while (-not $p -and $sw.Elapsed.TotalSeconds -lt $WindowTimeoutSeconds) {
     $ids = @($launcher.Id) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($launcher.Id)" | ForEach-Object { $_.ProcessId })
