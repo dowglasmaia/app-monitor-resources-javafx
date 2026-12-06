@@ -63,7 +63,7 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: verify
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: write   # criar a Release e mover a tag dev
     steps:
@@ -125,6 +125,8 @@ jobs:
       # Abre o app a partir do zip, com os arquivos marcados como baixados da internet (como o
       # Explorer faz), e confere janela, primeiro quadro do LHM, encerramento limpo e zero órfãos.
       - name: Teste de fumaça do zip
+        # leva ~1 min; o teto evita que um travamento consuma o limite do job inteiro
+        timeout-minutes: 5
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Zip $env:ZIP -RunSeconds 20
 
       - uses: actions/upload-artifact@v4
